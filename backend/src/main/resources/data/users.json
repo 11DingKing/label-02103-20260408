@@ -1,0 +1,68 @@
+[
+  {
+    "id": "admin001",
+    "username": "admin",
+    "password": "$2b$10$IsWt9sEQTtWzthEoPhdVJukwVXiUXrarY2Qy8cxK/KuD30nwYCpHi",
+    "email": "admin@company.com",
+    "phone": "13800138000",
+    "role": "ADMIN",
+    "status": "ACTIVE",
+    "createdAt": "2024-01-01T09:00:00",
+    "updatedAt": "2024-01-01T09:00:00"
+  },
+  {
+    "id": "user001",
+    "username": "zhangsan",
+    "password": "$2b$10$r1BcwH0f.TNkfBdRabcZ6edZ.Vuuyqsera19mM5kACPQ6mTJnaG6O",
+    "email": "zhangsan@company.com",
+    "phone": "13912345678",
+    "role": "USER",
+    "status": "ACTIVE",
+    "createdAt": "2024-01-15T10:30:00",
+    "updatedAt": "2024-01-15T10:30:00"
+  },
+  {
+    "id": "user002",
+    "username": "lisi",
+    "password": "$2b$10$r1BcwH0f.TNkfBdRabcZ6edZ.Vuuyqsera19mM5kACPQ6mTJnaG6O",
+    "email": "lisi@company.com",
+    "phone": "13887654321",
+    "role": "USER",
+    "status": "ACTIVE",
+    "createdAt": "2024-02-01T14:20:00",
+    "updatedAt": "2024-02-01T14:20:00"
+  },
+  {
+    "id": "user003",
+    "username": "wangwu",
+    "password": "$2b$10$r1BcwH0f.TNkfBdRabcZ6edZ.Vuuyqsera19mM5kACPQ6mTJnaG6O",
+    "email": "wangwu@company.com",
+    "phone": "13766668888",
+    "role": "USER",
+    "status": "INACTIVE",
+    "createdAt": "2024-02-10T09:15:00",
+    "updatedAt": "2024-03-01T16:00:00"
+  },
+  {
+    "id": "user004",
+    "username": "zhaoliu",
+    "password": "$2b$10$r1BcwH0f.TNkfBdRabcZ6edZ.Vuuyqsera19mM5kACPQ6mTJnaG6O",
+    "email": "zhaoliu@company.com",
+    "phone": "13655557777",
+    "role": "ADMIN",
+    "status": "ACTIVE",
+    "createdAt": "2024-02-20T11:45:00",
+    "updatedAt": "2024-02-20T11:45:00"
+  },
+  {
+    "id": "user005",
+    "username": "sunqi",
+    "password": "$2b$10$r1BcwH0f.TNkfBdRabcZ6edZ.Vuuyqsera19mM5kACPQ6mTJnaG6O",
+    "email": "sunqi@company.com",
+    "phone": "13544446666",
+    "role": "USER",
+    "status": "ACTIVE",
+    "createdAt": "2024-03-05T08:30:00",
+    "updatedAt": "2024-03-05T08:30:00"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "admin001",
+    "username": "admin",
+    "password": "$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5EH",
+    "email": "admin@company.com",
+    "phone": "13800138000",
+    "role": "ADMIN",
+    "status": "ACTIVE",
+    "createdAt": "2024-01-01T09:00:00",
+    "updatedAt": "2024-01-01T09:00:00"
+  },
+  {
+    "id": "user001",
+    "username": "zhangsan",
+    "password": "$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi",
+    "email": "zhangsan@company.com",
+    "phone": "13912345678",
+    "role": "USER",
+    "status": "ACTIVE",
+    "createdAt": "2024-01-15T10:30:00",
+    "updatedAt": "2024-01-15T10:30:00"
+  }
+]

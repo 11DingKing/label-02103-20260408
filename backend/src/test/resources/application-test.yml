@@ -1,0 +1,25 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: admin-backend-test
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+
+app:
+  jwt:
+    secret: admin-system-jwt-secret-key-for-testing-purpose-only-32chars
+    expiration: 3600000
+  data:
+    path: src/test/resources/data
+
+logging:
+  level:
+    com.admin: DEBUG
+    org.springframework.web: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

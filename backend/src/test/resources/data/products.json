@@ -1,0 +1,26 @@
+[
+  {
+    "id": "prod001",
+    "name": "华为Mate 60 Pro",
+    "description": "麒麟9000S芯片，卫星通话",
+    "price": 6999.00,
+    "stock": 150,
+    "category": "手机数码",
+    "status": "ON_SALE",
+    "imageUrl": null,
+    "createdAt": "2024-01-10T10:00:00",
+    "updatedAt": "2024-01-10T10:00:00"
+  },
+  {
+    "id": "prod002",
+    "name": "苹果iPhone 15 Pro",
+    "description": "A17 Pro芯片",
+    "price": 9999.00,
+    "stock": 80,
+    "category": "手机数码",
+    "status": "ON_SALE",
+    "imageUrl": null,
+    "createdAt": "2024-01-12T14:30:00",
+    "updatedAt": "2024-01-12T14:30:00"
+  }
+]
