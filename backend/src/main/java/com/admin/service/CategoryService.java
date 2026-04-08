@@ -6,16 +6,20 @@ import com.admin.entity.Category;
 import com.admin.exception.BusinessException;
 import com.admin.repository.CategoryRepository;
 import com.admin.repository.ProductRepository;
+import com.admin.specification.CategorySpecification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -26,34 +30,22 @@ public class CategoryService {
     private final ProductRepository productRepository;
 
     public PageResult<Category> getList(String keyword, int page, int pageSize) {
-        List<Category> all = categoryRepository.findAll();
+        Specification<Category> spec = CategorySpecification.searchCategories(keyword);
+        Pageable pageable = PageRequest.of(page - 1, pageSize, 
+            Sort.by(Sort.Direction.ASC, "sort").and(Sort.by(Sort.Direction.DESC, "createdAt")));
         
-        // 搜索过滤
-        if (StringUtils.hasText(keyword)) {
-            String kw = keyword.toLowerCase();
-            all = all.stream()
-                    .filter(c -> c.getName().toLowerCase().contains(kw) ||
-                            (c.getDescription() != null && c.getDescription().toLowerCase().contains(kw)))
-                    .collect(Collectors.toList());
-        }
+        Page<Category> categoryPage = categoryRepository.findAll(spec, pageable);
         
-        // 按排序字段和创建时间排序
-        all.sort(Comparator.comparing(Category::getSort, Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparing(Category::getCreatedAt, Comparator.reverseOrder()));
-        
-        int total = all.size();
-        int start = (page - 1) * pageSize;
-        int end = Math.min(start + pageSize, total);
-        
-        List<Category> list = start < total ? all.subList(start, end) : List.of();
-        return PageResult.of(list, total, page, pageSize);
+        return PageResult.of(
+            categoryPage.getContent(),
+            categoryPage.getTotalElements(),
+            page,
+            pageSize
+        );
     }
 
     public List<Category> getAllActive() {
-        return categoryRepository.findAll().stream()
-                .filter(c -> "ACTIVE".equals(c.getStatus()))
-                .sorted(Comparator.comparing(Category::getSort, Comparator.nullsLast(Comparator.naturalOrder())))
-                .collect(Collectors.toList());
+        return categoryRepository.findByStatusOrderBySortAscCreatedAtDesc("ACTIVE");
     }
 
     public Category getById(String id) {
@@ -62,7 +54,6 @@ public class CategoryService {
     }
 
     public Category create(CategoryDTO dto) {
-        // 检查名称是否重复
         if (categoryRepository.findByName(dto.getName()).isPresent()) {
             throw new BusinessException("分类名称已存在");
         }
@@ -84,7 +75,6 @@ public class CategoryService {
     public Category update(String id, CategoryDTO dto) {
         Category category = getById(id);
         
-        // 检查名称是否重复（排除自己）
         categoryRepository.findByName(dto.getName())
                 .filter(c -> !c.getId().equals(id))
                 .ifPresent(c -> {
@@ -113,10 +103,7 @@ public class CategoryService {
     public void delete(String id) {
         Category category = getById(id);
         
-        // 检查是否有商品使用该分类
-        long count = productRepository.findAll().stream()
-                .filter(p -> category.getName().equals(p.getCategory()))
-                .count();
+        long count = productRepository.countByCategory(category.getName());
         if (count > 0) {
             throw new BusinessException("该分类下有 " + count + " 个商品，无法删除");
         }

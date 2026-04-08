@@ -6,15 +6,20 @@ import com.admin.dto.UserResponseDTO;
 import com.admin.entity.User;
 import com.admin.exception.BusinessException;
 import com.admin.repository.UserRepository;
+import com.admin.specification.UserSpecification;
 import com.admin.util.PasswordUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -28,35 +33,16 @@ public class UserService {
     private final PasswordUtil passwordUtil;
 
     public PageResult<UserResponseDTO> getUsers(String keyword, int page, int pageSize) {
-        List<User> allUsers = userRepository.findAll();
+        Specification<User> spec = UserSpecification.searchUsers(keyword);
+        Pageable pageable = PageRequest.of(page - 1, pageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
         
-        // 过滤
-        if (StringUtils.hasText(keyword)) {
-            allUsers = allUsers.stream()
-                    .filter(u -> u.getUsername().contains(keyword) 
-                            || (u.getEmail() != null && u.getEmail().contains(keyword))
-                            || (u.getPhone() != null && u.getPhone().contains(keyword)))
-                    .collect(Collectors.toList());
-        }
+        Page<User> userPage = userRepository.findAll(spec, pageable);
         
-        // 排序
-        allUsers.sort(Comparator.comparing(User::getCreatedAt).reversed());
-        
-        // 分页
-        long total = allUsers.size();
-        int start = (page - 1) * pageSize;
-        int end = Math.min(start + pageSize, allUsers.size());
-        
-        List<User> pageData = start < allUsers.size() 
-                ? allUsers.subList(start, end) 
-                : List.of();
-        
-        // 转换为 DTO（不暴露密码）
-        List<UserResponseDTO> dtoList = pageData.stream()
+        List<UserResponseDTO> dtoList = userPage.getContent().stream()
                 .map(UserResponseDTO::fromEntity)
                 .collect(Collectors.toList());
         
-        return PageResult.of(dtoList, total, page, pageSize);
+        return PageResult.of(dtoList, userPage.getTotalElements(), page, pageSize);
     }
 
     public UserResponseDTO getUserById(String id) {
@@ -73,7 +59,6 @@ public class UserService {
         User user = new User();
         BeanUtils.copyProperties(dto, user);
         user.setId(UUID.randomUUID().toString().replace("-", "").substring(0, 8));
-        // 使用BCrypt加密密码
         user.setPassword(passwordUtil.encode(dto.getPassword()));
         user.setRole(StringUtils.hasText(dto.getRole()) ? dto.getRole() : "USER");
         user.setStatus(StringUtils.hasText(dto.getStatus()) ? dto.getStatus() : "ACTIVE");
@@ -96,7 +81,6 @@ public class UserService {
 
         user.setUsername(dto.getUsername());
         if (StringUtils.hasText(dto.getPassword())) {
-            // 使用BCrypt加密新密码
             user.setPassword(passwordUtil.encode(dto.getPassword()));
         }
         user.setEmail(dto.getEmail());

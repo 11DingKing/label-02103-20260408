@@ -1,33 +1,29 @@
 package com.admin.repository;
 
 import com.admin.entity.User;
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
+@DataJpaTest
 @DisplayName("用户仓库测试")
 class UserRepositoryTest {
 
-    @Mock
-    private JsonRepository jsonRepository;
+    @Autowired
+    private TestEntityManager entityManager;
 
-    @InjectMocks
+    @Autowired
     private UserRepository userRepository;
 
-    private List<User> testUsers;
     private User testUser;
 
     @BeforeEach
@@ -40,15 +36,14 @@ class UserRepositoryTest {
         testUser.setRole("USER");
         testUser.setStatus("ACTIVE");
         testUser.setCreatedAt(LocalDateTime.now());
-
-        testUsers = new ArrayList<>();
-        testUsers.add(testUser);
+        testUser.setUpdatedAt(LocalDateTime.now());
     }
 
     @Test
     @DisplayName("查询所有用户")
     void findAll() {
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
+        entityManager.persist(testUser);
+        entityManager.flush();
 
         List<User> result = userRepository.findAll();
 
@@ -59,7 +54,8 @@ class UserRepositoryTest {
     @Test
     @DisplayName("根据ID查询用户 - 存在")
     void findById_Exists() {
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
+        entityManager.persist(testUser);
+        entityManager.flush();
 
         Optional<User> result = userRepository.findById("user001");
 
@@ -70,8 +66,6 @@ class UserRepositoryTest {
     @Test
     @DisplayName("根据ID查询用户 - 不存在")
     void findById_NotExists() {
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
-
         Optional<User> result = userRepository.findById("nonexistent");
 
         assertThat(result).isEmpty();
@@ -80,7 +74,8 @@ class UserRepositoryTest {
     @Test
     @DisplayName("根据用户名查询用户 - 存在")
     void findByUsername_Exists() {
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
+        entityManager.persist(testUser);
+        entityManager.flush();
 
         Optional<User> result = userRepository.findByUsername("testuser");
 
@@ -91,8 +86,6 @@ class UserRepositoryTest {
     @Test
     @DisplayName("根据用户名查询用户 - 不存在")
     void findByUsername_NotExists() {
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
-
         Optional<User> result = userRepository.findByUsername("nonexistent");
 
         assertThat(result).isEmpty();
@@ -101,45 +94,48 @@ class UserRepositoryTest {
     @Test
     @DisplayName("保存用户 - 新用户")
     void save_NewUser() {
-        doReturn(new ArrayList<User>()).when(jsonRepository).readList(eq("users.json"), any());
-        doNothing().when(jsonRepository).writeList(eq("users.json"), any());
-
         User newUser = new User();
         newUser.setId("user002");
         newUser.setUsername("newuser");
+        newUser.setPassword("password");
+        newUser.setCreatedAt(LocalDateTime.now());
+        newUser.setUpdatedAt(LocalDateTime.now());
 
-        userRepository.save(newUser);
+        User saved = userRepository.save(newUser);
 
-        verify(jsonRepository).writeList(eq("users.json"), any());
+        assertThat(saved.getId()).isEqualTo("user002");
+        assertThat(saved.getUsername()).isEqualTo("newuser");
     }
 
     @Test
     @DisplayName("保存用户 - 更新现有用户")
     void save_UpdateUser() {
-        doReturn(new ArrayList<>(testUsers)).when(jsonRepository).readList(eq("users.json"), any());
-        doNothing().when(jsonRepository).writeList(eq("users.json"), any());
+        entityManager.persist(testUser);
+        entityManager.flush();
 
         testUser.setEmail("updated@example.com");
-        userRepository.save(testUser);
+        User updated = userRepository.save(testUser);
 
-        verify(jsonRepository).writeList(eq("users.json"), any());
+        assertThat(updated.getEmail()).isEqualTo("updated@example.com");
     }
 
     @Test
     @DisplayName("删除用户")
     void deleteById() {
-        doReturn(new ArrayList<>(testUsers)).when(jsonRepository).readList(eq("users.json"), any());
-        doNothing().when(jsonRepository).writeList(eq("users.json"), any());
+        entityManager.persist(testUser);
+        entityManager.flush();
 
         userRepository.deleteById("user001");
 
-        verify(jsonRepository).writeList(eq("users.json"), any());
+        Optional<User> result = userRepository.findById("user001");
+        assertThat(result).isEmpty();
     }
 
     @Test
     @DisplayName("检查用户名是否存在 - 存在")
     void existsByUsername_Exists() {
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
+        entityManager.persist(testUser);
+        entityManager.flush();
 
         boolean exists = userRepository.existsByUsername("testuser");
 
@@ -149,8 +145,6 @@ class UserRepositoryTest {
     @Test
     @DisplayName("检查用户名是否存在 - 不存在")
     void existsByUsername_NotExists() {
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
-
         boolean exists = userRepository.existsByUsername("nonexistent");
 
         assertThat(exists).isFalse();
@@ -161,10 +155,14 @@ class UserRepositoryTest {
     void existsByUsernameAndIdNot_Exists() {
         User anotherUser = new User();
         anotherUser.setId("user002");
-        anotherUser.setUsername("testuser");
-        testUsers.add(anotherUser);
+        anotherUser.setUsername("anotheruser");
+        anotherUser.setPassword("password");
+        anotherUser.setCreatedAt(LocalDateTime.now());
+        anotherUser.setUpdatedAt(LocalDateTime.now());
         
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
+        entityManager.persist(testUser);
+        entityManager.persist(anotherUser);
+        entityManager.flush();
 
         boolean exists = userRepository.existsByUsernameAndIdNot("testuser", "user002");
 
@@ -174,7 +172,8 @@ class UserRepositoryTest {
     @Test
     @DisplayName("检查用户名是否被其他用户占用 - 未被占用")
     void existsByUsernameAndIdNot_NotExists() {
-        doReturn(testUsers).when(jsonRepository).readList(eq("users.json"), any());
+        entityManager.persist(testUser);
+        entityManager.flush();
 
         boolean exists = userRepository.existsByUsernameAndIdNot("testuser", "user001");
 

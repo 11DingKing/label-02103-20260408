@@ -5,14 +5,19 @@ import com.admin.dto.ProductDTO;
 import com.admin.entity.Product;
 import com.admin.exception.BusinessException;
 import com.admin.repository.ProductRepository;
+import com.admin.specification.ProductSpecification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -25,35 +30,17 @@ public class ProductService {
     private final ProductRepository productRepository;
 
     public PageResult<Product> getProducts(String keyword, String category, int page, int pageSize) {
-        List<Product> allProducts = productRepository.findAll();
+        Specification<Product> spec = ProductSpecification.searchProducts(keyword, category);
+        Pageable pageable = PageRequest.of(page - 1, pageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
         
-        // 过滤
-        if (StringUtils.hasText(keyword)) {
-            allProducts = allProducts.stream()
-                    .filter(p -> p.getName().contains(keyword) 
-                            || (p.getDescription() != null && p.getDescription().contains(keyword)))
-                    .collect(Collectors.toList());
-        }
+        Page<Product> productPage = productRepository.findAll(spec, pageable);
         
-        if (StringUtils.hasText(category)) {
-            allProducts = allProducts.stream()
-                    .filter(p -> category.equals(p.getCategory()))
-                    .collect(Collectors.toList());
-        }
-        
-        // 排序
-        allProducts.sort(Comparator.comparing(Product::getCreatedAt).reversed());
-        
-        // 分页
-        long total = allProducts.size();
-        int start = (page - 1) * pageSize;
-        int end = Math.min(start + pageSize, allProducts.size());
-        
-        List<Product> pageData = start < allProducts.size() 
-                ? allProducts.subList(start, end) 
-                : List.of();
-        
-        return PageResult.of(pageData, total, page, pageSize);
+        return PageResult.of(
+            productPage.getContent(),
+            productPage.getTotalElements(),
+            page,
+            pageSize
+        );
     }
 
     public Product getProductById(String id) {
